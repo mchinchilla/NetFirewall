@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Runtime async (.NET 11): the compiler emits `async` methods as runtime-async
+    methods (MethodImplOptions.Async) and the runtime suspends/resumes them itself,
+    instead of generating an IAsyncStateMachine class per method. Opt-in on net11.0.
+
+    Applies to every project in the repo. To compare against the classic state
+    machine, build with -p:NetFwRuntimeAsync=false.
+  -->
+  <PropertyGroup Condition="'$(NetFwRuntimeAsync)' != 'false'">
+    <Features>$(Features);runtime-async=on</Features>
+  </PropertyGroup>
+</Project>

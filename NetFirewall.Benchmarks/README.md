@@ -36,6 +36,22 @@ Same code on both runtimes: .NET 11 is **neutral** for the DHCP hot path (within
 Server GC .NET 11 measured ~17 % slower (4× more gen0 GCs for the same bytes) — irrelevant
 today because the DHCP server runs Workstation GC; re-measure before ever switching it.
 
+### Runtime async (2026-12-10, same machine, `--inProcess`, `DOTNET_gcServer=0`)
+
+The repo builds with `runtime-async=on` (root `Directory.Build.props`). A-B-A against the
+classic state machine (`--property:NetFwRuntimeAsync=false`):
+
+| Benchmark | State machine (2 runs) | Runtime async | Allocated (SM → RA) |
+|---|---|---|---|
+| FullPipeline — Discover | 844 / 840 ns | 846 ns | 2.38 → **2.21 KB** |
+| FullPipeline — Request | 918* / 850 ns | 855 ns | 2.50 → **2.33 KB** |
+| ProcessSinglePacket (4 variants) | 194–247 ns | 182–228 ns | 1.02–1.14 KB (=) |
+
+Time is within noise (*first run was an outlier); allocation drops ~170 B per full
+exchange (−7 %, Gen0 −7 %) because the awaited calls no longer box a state machine.
+BenchmarkDotNet 0.15.8 can't build an out-of-process net11.0 job ("GetRuntimeVersion not
+implemented"), so always pass `--inProcess`.
+
 **Run with `DOTNET_gcServer=0`** to match production (this project's csproj enables Server GC).
 **Never use `[IterationSetup]`** in these benchmarks: it forces one invocation per iteration,
 so times become noise and allocations unmeasurable — the old "`Allocated: -` = zero allocations"
