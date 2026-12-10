@@ -489,7 +489,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
     Log.Information("NetFirewall daemon listening on Unix socket {Socket}", ResolveSocketPath(daemonOpts.SocketPath));
 });
 
-app.Run();
+await app.RunAsync();
 
 // =====================================================================
 

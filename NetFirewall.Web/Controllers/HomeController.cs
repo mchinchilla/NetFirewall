@@ -78,19 +78,19 @@ public class HomeController : Controller
                            filterTask, snapshotTask, wgTask, schedulesTask,
                            servicesTask, pendingTask, wanCardTask, pfTask, auditTask);
 
-        var leases    = leasesTask.Result;
-        var subnets   = subnetsTask.Result;
-        var pools     = poolsTask.Result;
-        var ifaces    = ifacesTask.Result;
-        var filters   = filterTask.Result;
-        var snapshot  = snapshotTask.Result;
-        var wg        = wgTask.Result;
-        var sched     = schedulesTask.Result;
-        var services  = servicesTask.Result;
-        var pending   = pendingTask.Result;
-        var wanCard   = wanCardTask.Result;
-        var forwards  = pfTask.Result;
-        var audit     = auditTask.Result;
+        var leases    = await leasesTask;
+        var subnets   = await subnetsTask;
+        var pools     = await poolsTask;
+        var ifaces    = await ifacesTask;
+        var filters   = await filterTask;
+        var snapshot  = await snapshotTask;
+        var wg        = await wgTask;
+        var sched     = await schedulesTask;
+        var services  = await servicesTask;
+        var pending   = await pendingTask;
+        var wanCard   = await wanCardTask;
+        var forwards  = await pfTask;
+        var audit     = await auditTask;
 
         // Throughput right now = sum of bytes/sec across non-loopback interfaces.
         var totalBytesPerSec = snapshot.Network
@@ -152,12 +152,12 @@ public class HomeController : Controller
             var snapTask = _monitor.GetSnapshotAsync(ct);
             var ifacesTask = _firewall.GetInterfacesAsync(ct);
             await Task.WhenAll(snapTask, ifacesTask);
-            var snap = snapTask.Result;
+            var snap = await snapTask;
 
             // Count ONLY WAN interfaces. Summing every NIC double-counts every
             // routed packet (it's RX on the LAN NIC and TX on the WAN NIC),
             // which made in≈out. WAN RX = real download, WAN TX = real upload.
-            var wanNames = ifacesTask.Result
+            var wanNames = (await ifacesTask)
                 .Where(i => string.Equals(i.Type, "WAN", StringComparison.OrdinalIgnoreCase))
                 .Select(i => i.Name)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);

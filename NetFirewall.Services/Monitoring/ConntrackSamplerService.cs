@@ -94,11 +94,22 @@ public sealed partial class ConntrackSamplerService : BackgroundService
             _logger.LogDebug(ex, "Could not read nf_conntrack_acct — proceeding anyway");
         }
 
-        var lan = IPNetwork.Parse(_opts.LanCidr);
+        // A bad LanCidr must stop the sampler only: this runs inside the daemon, and
+        // since .NET 11 an exception escaping ExecuteAsync makes the host exit non-zero,
+        // so systemd would restart the whole daemon in a loop.
+        if (!IPNetwork.TryParse(_opts.LanCidr, out var lan))
+        {
+            _logger.LogError("Conntrack sampler off: LanCidr {Cidr} is not a valid CIDR", _opts.LanCidr);
+            return;
+        }
 
         // Snapshot our own IPs once at startup so SNAT reply tuples (which carry
         // our WAN IP as dst) are never recorded as a traffic destination.
-        _ownIps = _localAddresses.GetLocalAddresses();
+        try { _ownIps = _localAddresses.GetLocalAddresses(); }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Conntrack sampler could not list local addresses; none excluded");
+        }
         _logger.LogInformation("Conntrack sampler: {N} local addresses excluded as destinations: {Ips}",
             _ownIps.Count, string.Join(", ", _ownIps));
 

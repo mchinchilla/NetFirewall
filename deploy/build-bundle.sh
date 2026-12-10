@@ -5,7 +5,7 @@
 # templates, and setup.sh — the script that installs it AND upgrades a running
 # firewall from it.
 #
-# Runs on a dev machine or in CI (needs the .NET 10 SDK and the standalone
+# Runs on a dev machine or in CI (needs the .NET 11 SDK and the standalone
 # tailwindcss binary on PATH), never on the firewall. The result is copied to the
 # host, extracted, and `./setup.sh` does the rest.
 #

@@ -139,9 +139,17 @@ public sealed class ProcessRunner : IProcessRunner
         {
             try
             {
-                while (await _process.StandardOutput.ReadLineAsync() is { } line)
+                // .NET 11 ReadAllLinesAsync drains stdout AND stderr together. stderr
+                // used to be redirected and never read: a chatty tool could fill that
+                // pipe and stall. The channel still carries stdout only.
+                await foreach (var line in _process.ReadAllLinesAsync())
                 {
-                    if (!_channel.Writer.TryWrite(line)) Interlocked.Increment(ref _dropped);
+                    if (line.StandardError)
+                    {
+                        _logger.LogDebug("{File} stderr: {Line}", _fileName, line.Content);
+                        continue;
+                    }
+                    if (!_channel.Writer.TryWrite(line.Content)) Interlocked.Increment(ref _dropped);
                 }
                 await _process.WaitForExitAsync();
             }

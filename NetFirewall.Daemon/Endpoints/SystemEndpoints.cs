@@ -139,7 +139,7 @@ public static class SystemEndpoints
             var servicesTask = svc.GetTopServicesAsync(h, n, ct);
             await Task.WhenAll(hostsTask, servicesTask);
             return Results.Json(ServiceResponse<TopTalkersDto>.Ok(
-                new TopTalkersDto(hostsTask.Result, servicesTask.Result), "OK"));
+                new TopTalkersDto(await hostsTask, await servicesTask), "OK"));
         });
 
         // GET /v1/system/top-talkers/host/{srcIp}/destinations?hours=24&limit=10
