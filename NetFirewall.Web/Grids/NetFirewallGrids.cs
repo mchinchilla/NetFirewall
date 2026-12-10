@@ -26,6 +26,7 @@ public sealed class NetFirewallGridBuilder(NetOpenGridBuilder grids, GridAccessP
         {
             o.WithTheme("grid")
              .WithMinHeight("")                     // the host frame sizes itself to the grid
+             .WithThemeToggle(false)                // the app's theme picker drives the grid (NetFw.grids syncs it)
              .WithDefaultPageSize(25)
              .WithPageSizeChoices(10, 25, 50, 100, 250)
              .WithDebounce(250);
